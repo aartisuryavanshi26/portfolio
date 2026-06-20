@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal AI Assistant - Live Demo</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Main Style Sheet Reference -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Custom Styles for Demo Page */
+        .demo-container {
+            max-width: 800px;
+            margin: 100px auto 40px;
+            padding: 0 20px;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--accent-cyan);
+            font-weight: 600;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+            transition: var(--transition-fast);
+        }
+        
+        .back-link:hover {
+            transform: translateX(-4px);
+        }
+        
+        .demo-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 500px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .demo-header {
+            padding: 20px 30px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .demo-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        
+        .demo-status.ready {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        
+        /* Upload Area */
+        .upload-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 40px;
+            text-align: center;
+            transition: var(--transition-smooth);
+        }
+        
+        .upload-area.hidden {
+            display: none;
+        }
+        
+        .upload-box {
+            border: 2px dashed var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            background: rgba(255, 255, 255, 0.01);
+        }
+        
+        .upload-box:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(var(--accent-cyan-rgb), 0.02);
+        }
+        
+        .upload-icon {
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+        
+        .upload-icon svg {
+            width: 48px;
+            height: 48px;
+        }
+        
+        .upload-box h4 {
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+        
+        .upload-box p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+        
+        .sample-btn {
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-violet) 100%);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 10px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            transition: var(--transition-fast);
+        }
+        
+        .sample-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(var(--accent-cyan-rgb), 0.3);
+        }
+        
+        /* Processing Terminal */
+        .terminal-area {
+            flex-grow: 1;
+            background: #06090e;
+            padding: 30px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #38bdf8;
+            display: none;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 12px;
+        }
+        
+        .terminal-area.active {
+            display: flex;
+        }
+        
+        .terminal-line {
+            opacity: 0;
+            transform: translateY(5px);
+            animation: printLine 0.4s forwards;
+        }
+        
+        @keyframes printLine {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .terminal-spinner {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
+        }
+        
+        /* Chat Interface */
+        .chat-area {
+            display: none;
+            flex-direction: column;
+            flex-grow: 1;
+            height: 480px;
+        }
+        
+        .chat-area.active {
+            display: flex;
+        }
+        
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .msg {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .msg.user {
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-violet) 100%);
+            color: #fff;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .msg.assistant {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .suggested-pills {
+            display: flex;
+            gap: 10px;
+            padding: 10px 24px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.1);
+        }
+        
+        .pill {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.825rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: var(--transition-fast);
+        }
+        
+        .pill:hover {
+            background: rgba(var(--accent-cyan-rgb), 0.1);
+            color: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+        
+        .chat-input-container {
+            display: flex;
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.15);
+            gap: 12px;
+        }
+        
+        .chat-input {
+            flex-grow: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            padding: 12px 20px;
+            color: white;
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+        
+        .send-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--accent-cyan);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+        
+        .send-btn:hover {
+            background: rgba(var(--accent-cyan-rgb), 0.1);
+            border-color: var(--accent-cyan);
+            transform: scale(1.05);
+        }
+        
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            height: 20px;
+        }
+        
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Glows -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="demo-container">
+        <!-- Back Link -->
+        <a href="index.html" class="back-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Back to Portfolio
+        </a>
+
+        <!-- Interactive Demo Dashboard -->
+        <div class="demo-card">
+            <div class="demo-header">
+                <div>
+                    <h3 style="font-size: 1.25rem;">AI Knowledge Assistant</h3>
+                    <span class="card-title" id="active-doc" style="margin-left: 0;">No document loaded</span>
+                </div>
+                <div class="demo-status" id="demo-status-badge">
+                    <span class="status-dot"></span>
+                    <span id="status-text">Disconnected</span>
+                </div>
+            </div>
+
+            <!-- Upload Panel -->
+            <div class="upload-area" id="upload-panel">
+                <div class="upload-box" id="upload-box">
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>
+                    </div>
+                    <h4>Upload PDF Knowledge Document</h4>
+                    <p>Supports resume, project plans, reports, or research summaries</p>
+                    <button class="sample-btn" id="load-sample-btn">Use Sample: Aarti_Resume.pdf</button>
+                </div>
+            </div>
+
+            <!-- Terminal Process Viewer -->
+            <div class="terminal-area" id="terminal-panel">
+                <!-- Lines will be injected dynamically -->
+            </div>
+
+            <!-- Interactive Chat Console -->
+            <div class="chat-area" id="chat-panel">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="msg assistant">
+                        Hello! I have fully processed **Aarti_Resume.pdf**. Ask me questions based on its content!
+                    </div>
+                </div>
+
+                <div class="suggested-pills" id="suggested-pills">
+                    <span class="pill" data-q="What is Aarti's role and background?">What is Aarti's role?</span>
+                    <span class="pill" data-q="Summarize Aarti's technical skills.">Summarize technical skills</span>
+                    <span class="pill" data-q="What databases and tools does she use?">Databases &amp; Tools</span>
+                </div>
+
+                <div class="chat-input-container">
+                    <input type="text" class="chat-input" id="chat-input" placeholder="Ask a question about the document..." autocomplete="off">
+                    <button class="send-btn" id="send-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Demo Script logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loadSampleBtn = document.getElementById('load-sample-btn');
+            const uploadBox = document.getElementById('upload-box');
+            const uploadPanel = document.getElementById('upload-panel');
+            const terminalPanel = document.getElementById('terminal-panel');
+            const chatPanel = document.getElementById('chat-panel');
+            const chatMessages = document.getElementById('chat-messages');
+            const chatInput = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('send-btn');
+            const activeDocLabel = document.getElementById('active-doc');
+            const statusBadge = document.getElementById('demo-status-badge');
+            const statusText = document.getElementById('status-text');
+            const pills = document.querySelectorAll('.pill');
+
+            // Simulated AI Knowledge Base Q&A
+            const QA_DATABASE = {
+                "role": "Based on the document, Aarti Suryavanshi is a Data Analyst & Frontend Developer. She is dedicated to unlocking insights from data and presenting them through interactive, responsive dashboards and interfaces.",
+                "skills": "According to the resume, Aarti's core technical skills are:\n- **Languages/Databases**: Python (Pandas, NumPy, Scikit-Learn), SQL, MongoDB, HTML5, CSS3, JavaScript (ES6+)\n- **Visualization**: Power BI, chart libraries\n- **Workflows/Tools**: Git & GitHub, Jupyter Notebooks, VS Code, Statistics & Data Cleaning.",
+                "databases": "Aarti has expertise in database querying and data storage, using **SQL** for relational database queries and **MongoDB** for NoSQL data structures.",
+                "default": "This is a live mock demo of the Personal AI Assistant. In a production build, this input is parsed using semantic document chunking, indexed via vector embeddings, and processed through LLM models to extract precise context."
+            };
+
+            // Trigger upload simulation
+            loadSampleBtn.addEventListener('click', startIngestion);
+            uploadBox.addEventListener('click', (e) => {
+                if (e.target !== loadSampleBtn) startIngestion();
+            });
+
+            function startIngestion() {
+                uploadPanel.style.display = 'none';
+                terminalPanel.classList.add('active');
+                activeDocLabel.textContent = "Processing: Aarti_Resume.pdf";
+                
+                const lines = [
+                    { t: "[INFO] Handshaking with backend client ... Connected.", d: 300 },
+                    { t: "[INFO] Uploading file to storage ... Done (142 KB).", d: 800 },
+                    { t: "[INFO] Parsing PDF content (4 pages extracted).", d: 1300 },
+                    { t: "[INFO] Generating semantic chunks & text metadata...", d: 1800 },
+                    { t: "[INFO] Calling OpenAI API for Vector Embeddings...", d: 2400 },
+                    { t: "[INFO] Writing vectors to MongoDB Atlas index...", d: 3000 },
+                    { t: "[SUCCESS] Ingestion completed. 24 vector vectors stored successfully!", d: 3500 }
+                ];
+
+                lines.forEach((line) => {
+                    setTimeout(() => {
+                        const div = document.createElement('div');
+                        div.className = 'terminal-line';
+                        div.textContent = line.t;
+                        if (line.t.includes('[SUCCESS]')) {
+                            div.style.color = '#10b981';
+                            div.style.fontWeight = 'bold';
+                        }
+                        terminalPanel.appendChild(div);
+                    }, line.d);
+                });
+
+                // Complete terminal sequence, open Chat Panel
+                setTimeout(() => {
+                    terminalPanel.classList.remove('active');
+                    chatPanel.classList.add('active');
+                    activeDocLabel.textContent = "Knowledge Source: Aarti_Resume.pdf";
+                    statusBadge.classList.add('ready');
+                    statusText.textContent = "Online";
+                }, 4200);
+            }
+
+            // Handle user messaging
+            sendBtn.addEventListener('click', handleUserSend);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleUserSend();
+            });
+
+            function handleUserSend() {
+                const query = chatInput.value.trim();
+                if (!query) return;
+
+                appendMessage(query, 'user');
+                chatInput.value = '';
+
+                // Show typing indicator
+                const typingId = appendTypingIndicator();
+                
+                setTimeout(() => {
+                    removeTypingIndicator(typingId);
+                    
+                    let reply = QA_DATABASE.default;
+                    const lowercaseQuery = query.toLowerCase();
+
+                    if (lowercaseQuery.includes('role') || lowercaseQuery.includes('who is') || lowercaseQuery.includes('background')) {
+                        reply = QA_DATABASE.role;
+                    } else if (lowercaseQuery.includes('skill') || lowercaseQuery.includes('expertise') || lowercaseQuery.includes('language')) {
+                        reply = QA_DATABASE.skills;
+                    } else if (lowercaseQuery.includes('database') || lowercaseQuery.includes('tool') || lowercaseQuery.includes('sql') || lowercaseQuery.includes('mongo')) {
+                        reply = QA_DATABASE.databases;
+                    }
+                    
+                    appendMessage(reply, 'assistant');
+                }, 1200);
+            }
+
+            function appendMessage(text, sender) {
+                const msg = document.createElement('div');
+                msg.className = `msg ${sender}`;
+                // Convert markdown bullet points to HTML bullet points in display
+                msg.innerHTML = text.replace(/\n/g, '<br>').replace(/- \*\*(.*?)\*\*/g, '- <strong>$1</strong>');
+                chatMessages.appendChild(msg);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function appendTypingIndicator() {
+                const msg = document.createElement('div');
+                const id = 'typing-' + Date.now();
+                msg.className = 'msg assistant';
+                msg.id = id;
+                msg.innerHTML = `
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                `;
+                chatMessages.appendChild(msg);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                return id;
+            }
+
+            function removeTypingIndicator(id) {
+                const indicator = document.getElementById(id);
+                if (indicator) indicator.remove();
+            }
+
+            // Suggested pills behavior
+            pills.forEach(pill => {
+                pill.addEventListener('click', () => {
+                    const query = pill.getAttribute('data-q');
+                    chatInput.value = query;
+                    handleUserSend();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
